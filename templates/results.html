@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screening Results — Resume Screening AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="wrap">
+
+    <div class="topbar">
+      <div class="brand"><span class="mark">RS</span>RESUME SCREENING AI</div>
+      <div class="status-pill">{{ candidates|length }} PROCESSED</div>
+    </div>
+
+    <a class="back-link" href="{{ url_for('index') }}">← New screening</a>
+
+    <div class="kicker">Results</div>
+    <h1>Ranked candidates</h1>
+    <p class="subtitle">Scored against the job description you pasted, best fit first.</p>
+
+    {% if skipped %}
+      <div class="flash">Skipped: {{ skipped|join(', ') }}</div>
+    {% endif %}
+
+    <div class="manifest">
+      <div class="manifest-head">
+        <span>Screening manifest</span>
+        <span>{{ candidates|length }} candidate(s)</span>
+      </div>
+      <div class="table-scroll">
+      <table>
+        <colgroup>
+          <col class="col-rank">
+          <col class="col-candidate">
+          <col class="col-contact">
+          <col class="col-experience">
+          <col class="col-score">
+          <col class="col-skills">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Candidate</th>
+            <th>Contact</th>
+            <th>Experience</th>
+            <th>Score</th>
+            <th>Skills matched / missing</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in candidates %}
+          <tr>
+            <td><span class="rank-chip{% if c.rank == 1 %} top{% endif %}">{{ c.rank }}</span></td>
+            <td>
+              <span class="cand-name">{{ c.name }}</span>
+              <span class="cand-file">{{ c.source_filename }}</span>
+            </td>
+            <td class="meta">
+              {{ c.email or '—' }}<br>
+              {{ c.phone or '—' }}
+            </td>
+            <td class="meta">
+              {{ c.years_experience if c.years_experience else '—' }}{% if c.years_experience %} yrs{% endif %}
+            </td>
+            <td class="score-cell">
+              <span class="score-num">{{ c.final_score }}</span>
+              <div class="score-breakdown">sim {{ c.similarity_score }}% · skills {{ c.skill_match_score }}%</div>
+              <div class="bar-track">
+                <div class="bar-fill{% if c.final_score < 60 and c.final_score >= 30 %} mid{% elif c.final_score < 30 %} low{% endif %}"
+                     data-score="{{ c.final_score }}"></div>
+              </div>
+            </td>
+            <td>
+              {% for s in c.matched_skills %}<span class="tag">{{ s }}</span>{% endfor %}
+              {% for s in c.missing_skills %}<span class="tag missing">{{ s }}</span>{% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.bar-fill').forEach(el => {
+      const score = parseFloat(el.dataset.score) || 0;
+      el.style.width = Math.min(score, 100) + '%';
+    });
+  </script>
+</body>
+</html>
